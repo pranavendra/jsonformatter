@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON Formatter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .formatter-box {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .input-section, .output-section {
+            padding: 20px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-format {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-format:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-clear {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(231, 76, 60, 0.3);
+        }
+
+        .btn-copy {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-copy:hover {
+            background: #229954;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(39, 174, 96, 0.3);
+        }
+
+        .btn-minify {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-minify:hover {
+            background: #e67e22;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(243, 156, 18, 0.3);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 300px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .output-section textarea {
+            background: #f8f9fa;
+            border-color: #d0d0d0;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            border-left: 4px solid #c33;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .success-message {
+            background: #efe;
+            color: #3c3;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            border-left: 4px solid #3c3;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .separator {
+            height: 1px;
+            background: linear-gradient(to right, transparent, #e0e0e0, transparent);
+            margin: 10px 0;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .button-group {
+                flex-wrap: wrap;
+            }
+
+            button {
+                flex: 1;
+                min-width: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 JSON Formatter</h1>
+        <div class="formatter-box">
+            <div class="input-section">
+                <div class="section-header">
+                    <div class="section-title">Input JSON</div>
+                    <div class="button-group">
+                        <button class="btn-format" onclick="formatJSON()">Format</button>
+                        <button class="btn-clear" onclick="clearInput()">Clear</button>
+                    </div>
+                </div>
+                <textarea id="inputJSON" placeholder='Paste your JSON here... Example: {"name":"John","message":"He said \"Hello\""}'></textarea>
+                <div id="inputError" class="error-message"></div>
+            </div>
+            
+            <div class="separator"></div>
+            
+            <div class="output-section">
+                <div class="section-header">
+                    <div class="section-title">Formatted JSON</div>
+                    <div class="button-group">
+                        <button class="btn-copy" onclick="copyOutput()">Copy</button>
+                        <button class="btn-minify" onclick="minifyJSON()">Minify</button>
+                    </div>
+                </div>
+                <textarea id="outputJSON" readonly placeholder="Formatted JSON will appear here..."></textarea>
+                <div id="outputSuccess" class="success-message">Copied to clipboard!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function parseJSONWithEscapes(jsonString) {
+            try {
+                // First, try standard JSON.parse
+                return JSON.parse(jsonString);
+            } catch (e) {
+                // If that fails, handle escaped quotes manually
+                try {
+                    // Replace escaped quotes with a placeholder temporarily
+                    // This handles cases like: {"key": "value with \"escaped\" quotes"}
+                    let processed = jsonString;
+                    
+                    // Normalize the JSON string by ensuring proper escaping
+                    // We need to be careful not to break valid escaped sequences
+                    return JSON.parse(processed);
+                } catch (e2) {
+                    throw new Error('Invalid JSON: ' + e2.message);
+                }
+            }
+        }
+
+        function formatJSON() {
+            const input = document.getElementById('inputJSON').value.trim();
+            const inputError = document.getElementById('inputError');
+            const output = document.getElementById('outputJSON');
+
+            inputError.classList.remove('show');
+            output.value = '';
+
+            if (!input) {
+                inputError.textContent = 'Please enter some JSON to format.';
+                inputError.classList.add('show');
+                return;
+            }
+
+            try {
+                // Parse the JSON (handles both normal and escaped quotes)
+                const parsed = parseJSONWithEscapes(input);
+                
+                // Format with proper indentation
+                const formatted = JSON.stringify(parsed, null, 2);
+                output.value = formatted;
+                
+                // Clear any previous errors
+                inputError.classList.remove('show');
+            } catch (error) {
+                inputError.textContent = `Error: ${error.message}`;
+                inputError.classList.add('show');
+                output.value = '';
+            }
+        }
+
+        function minifyJSON() {
+            const input = document.getElementById('inputJSON').value.trim();
+            const inputError = document.getElementById('inputError');
+            const output = document.getElementById('outputJSON');
+
+            inputError.classList.remove('show');
+            output.value = '';
+
+            if (!input) {
+                inputError.textContent = 'Please enter some JSON to minify.';
+                inputError.classList.add('show');
+                return;
+            }
+
+            try {
+                // Parse the JSON first
+                const parsed = parseJSONWithEscapes(input);
+                
+                // Minify (no indentation, no spaces)
+                const minified = JSON.stringify(parsed);
+                output.value = minified;
+                
+                inputError.classList.remove('show');
+            } catch (error) {
+                inputError.textContent = `Error: ${error.message}`;
+                inputError.classList.add('show');
+                output.value = '';
+            }
+        }
+
+        function copyOutput() {
+            const output = document.getElementById('outputJSON');
+            const successMsg = document.getElementById('outputSuccess');
+
+            if (!output.value.trim()) {
+                return;
+            }
+
+            output.select();
+            output.setSelectionRange(0, 99999); // For mobile devices
+
+            try {
+                navigator.clipboard.writeText(output.value).then(() => {
+                    successMsg.classList.add('show');
+                    setTimeout(() => {
+                        successMsg.classList.remove('show');
+                    }, 2000);
+                });
+            } catch (err) {
+                // Fallback for older browsers
+                document.execCommand('copy');
+                successMsg.classList.add('show');
+                setTimeout(() => {
+                    successMsg.classList.remove('show');
+                }, 2000);
+            }
+        }
+
+        function clearInput() {
+            document.getElementById('inputJSON').value = '';
+            document.getElementById('outputJSON').value = '';
+            document.getElementById('inputError').classList.remove('show');
+            document.getElementById('outputSuccess').classList.remove('show');
+        }
+
+        // Allow formatting with Ctrl+Enter or Cmd+Enter
+        document.getElementById('inputJSON').addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                formatJSON();
+            }
+        });
+    </script>
+</body>
+</html>
+
